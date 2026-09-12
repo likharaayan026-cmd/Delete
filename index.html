@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Aayan Industries - Account Deletion</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- EmailJS SDK Library -->
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #FF5420;
+      --primary-hover: #E03E0F;
+      --primary-glow: rgba(255, 84, 32, 0.22);
+      --bg-light: #FAF9F6;
+      --card-bg: #FFFFFF;
+      --text-main: #111827;
+      --text-muted: #6B7280;
+      --border-color: #E5E7EB;
+      --input-bg: #F9FAFB;
+      --warning-bg: #FFF4F0;
+      --warning-border: #FFCDC0;
+      --warning-text: #9A250C;
+      --radius-xl: 24px;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --success-green: #00B259;
+    }
+
+    html, body {
+      touch-action: manipulation;
+      -webkit-text-size-adjust: 100%;
+      user-select: none;
+      -webkit-user-select: none;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-light);
+      background-image: 
+        radial-gradient(at 10% 10%, rgba(255, 84, 32, 0.08) 0px, transparent 50%),
+        radial-gradient(at 90% 90%, rgba(255, 120, 50, 0.06) 0px, transparent 50%);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      animation: popIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.96); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .brand-title {
+      display: inline-block;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      background: rgba(255, 84, 32, 0.08);
+      padding: 5px 16px;
+      border-radius: 30px;
+      margin-bottom: 10px;
+      border: 1px solid rgba(255, 84, 32, 0.15);
+    }
+
+    .main-heading {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 6px;
+      color: var(--text-main);
+    }
+
+    .description {
+      color: var(--text-muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      box-shadow: 0px 12px 32px rgba(0, 0, 0, 0.04), 0px 1px 3px rgba(0, 0, 0, 0.02);
+      border: 1px solid var(--border-color);
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .label svg {
+      width: 15px;
+      height: 15px;
+      stroke: var(--primary);
+    }
+
+    .input-field {
+      width: 100%;
+      padding: 12px 14px;
+      background: var(--input-bg);
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-main);
+      outline: none;
+      transition: all 0.25s ease;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .input-field:focus {
+      background: #FFFFFF;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px var(--primary-glow);
+    }
+
+    .captcha-container {
+      background: var(--input-bg);
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      margin-bottom: 18px;
+    }
+
+    .captcha-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .captcha-display {
+      flex: 1;
+      background: linear-gradient(135deg, #FFF3EB 0%, #FFE6D5 100%);
+      border: 1px dashed var(--primary);
+      padding: 8px;
+      border-radius: var(--radius-md);
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 8px;
+      text-align: center;
+      font-family: monospace;
+      color: var(--primary);
+    }
+
+    .refresh-btn {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-md);
+      width: 42px;
+      height: 42px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+
+    .refresh-btn:active {
+      transform: scale(0.92);
+    }
+
+    .refresh-btn svg {
+      width: 18px;
+      height: 18px;
+      stroke: var(--text-main);
+    }
+
+    .submit-btn {
+      width: 100%;
+      background: var(--primary);
+      color: #FFFFFF;
+      border: none;
+      padding: 14px;
+      border-radius: 30px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0px 8px 20px var(--primary-glow);
+      transition: all 0.25s ease;
+    }
+
+    .submit-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .warning-card {
+      background: var(--warning-bg);
+      border: 1px solid var(--warning-border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-top: 14px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .warning-card svg {
+      width: 16px;
+      height: 16px;
+      stroke: var(--warning-text);
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .warning-card p {
+      font-size: 12px;
+      color: var(--warning-text);
+      line-height: 1.4;
+      font-weight: 500;
+    }
+
+    .footer-badges {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .badge-item {
+      background: #FFFFFF;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-icon {
+      width: 28px;
+      height: 28px;
+      background: rgba(255, 84, 32, 0.08);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .badge-icon svg {
+      width: 14px;
+      height: 14px;
+      stroke: var(--primary);
+    }
+
+    .badge-text strong {
+      display: block;
+      font-size: 11px;
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    .badge-text span {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    /* Modal Styling */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(17, 24, 39, 0.45);
+      backdrop-filter: blur(6px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 2000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      padding: 16px;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-box {
+      background: #FFFFFF;
+      width: 100%;
+      max-width: 350px;
+      border-radius: 24px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+      transform: scale(0.85) translateY(10px);
+      transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .modal-overlay.active .modal-box {
+      transform: scale(1) translateY(0);
+    }
+
+    .phonepe-success-circle {
+      width: 68px;
+      height: 68px;
+      background: var(--success-green);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+      box-shadow: 0 8px 20px rgba(0, 178, 89, 0.3);
+      animation: circlePulse 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    @keyframes circlePulse {
+      0% { transform: scale(0); }
+      80% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    .phonepe-success-circle svg {
+      width: 38px;
+      height: 38px;
+      stroke: #FFFFFF;
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      stroke-dasharray: 50;
+      stroke-dashoffset: 50;
+      animation: checkDraw 0.4s 0.2s ease-in-out forwards;
+    }
+
+    @keyframes checkDraw {
+      to { stroke-dashoffset: 0; }
+    }
+
+    .phonepe-warning-circle {
+      width: 68px;
+      height: 68px;
+      background: #FFB000;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+      box-shadow: 0 8px 20px rgba(255, 176, 0, 0.3);
+    }
+
+    .phonepe-warning-circle svg {
+      width: 36px;
+      height: 36px;
+      stroke: #FFFFFF;
+      stroke-width: 2.5;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      color: var(--text-main);
+    }
+
+    .modal-message {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    .modal-date-badge {
+      display: inline-block;
+      background: #FFF3EB;
+      border: 1px solid rgba(255, 84, 32, 0.3);
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 16px;
+    }
+
+    .modal-btn {
+      width: 100%;
+      background: var(--text-main);
+      color: #FFFFFF;
+      border: none;
+      padding: 12px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .modal-btn:hover {
+      background: #000000;
+    }
+
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-100px);
+      background: var(--text-main);
+      color: #FFFFFF;
+      padding: 10px 20px;
+      border-radius: 30px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+      transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+      z-index: 3000;
+      opacity: 0;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="header">
+      <div class="brand-title">Aayan Industries</div>
+      <h1 class="main-heading">Delete Your Account</h1>
+      <p class="description">
+        Enter your registered email address to submit a permanent account deletion request.
+      </p>
+    </div>
+
+    <div class="card">
+      <form id="deleteForm" novalidate>
+        <div class="form-group">
+          <label class="label">
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            Email Address
+          </label>
+          <input type="email" id="email" class="input-field" placeholder="Enter Your Email" required />
+        </div>
+
+        <div class="captcha-container">
+          <label class="label">
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            Security Check
+          </label>
+          
+          <div class="captcha-row">
+            <div class="captcha-display" id="captchaText">------</div>
+            <button type="button" class="refresh-btn" onclick="generateCaptcha()">
+              <svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            </button>
+          </div>
+
+          <input type="text" id="captchaInput" class="input-field" placeholder="Enter code" required />
+        </div>
+
+        <button type="submit" class="submit-btn" id="submitBtn">Submit Request</button>
+
+        <div class="warning-card">
+          <svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          <p>This action is permanent. Your account deletion request will be processed immediately.</p>
+        </div>
+      </form>
+    </div>
+
+    <div class="footer-badges">
+      <div class="badge-item">
+        <div class="badge-icon">
+          <svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+        <div class="badge-text">
+          <strong>Instant Removal</strong>
+          <span>Request Sent</span>
+        </div>
+      </div>
+
+      <div class="badge-item">
+        <div class="badge-icon">
+          <svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+        </div>
+        <div class="badge-text">
+          <strong>Fully private</strong>
+          <span>Safe & Secure</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pop-up Modal Box -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal-box">
+      <div id="modalIconContainer"></div>
+      <h3 class="modal-title" id="modalTitle">Notice</h3>
+      <p class="modal-message" id="modalMsg">Message content here...</p>
+      <div class="modal-date-badge" id="modalDateBadge" style="display: none;"></div>
+      <button class="modal-btn" onclick="closeModal()">Got it</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Notification</div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getDatabase, ref, push, get } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+    // EmailJS Setup
+    const EMAILJS_SERVICE_ID = "service_6qchr24";
+    const EMAILJS_TEMPLATE_ID = "template_lz88etn";
+    const EMAILJS_PUBLIC_KEY = "ykmpypLxQPOxsGgoD";
+
+    emailjs.init(EMAILJS_PUBLIC_KEY);
+
+    // Firebase Config
+    const firebaseConfig = {
+      apiKey: "AIzaSyBt3iYcR4SijEJqtrBlH8mNr292vakgJFQ",
+      authDomain: "figo-movies.firebaseapp.com",
+      databaseURL: "https://figo-movies-default-rtdb.firebaseio.com",
+      projectId: "figo-movies",
+      storageBucket: "figo-movies.firebasestorage.app",
+      messagingSenderId: "425238806262",
+      appId: "1:425238806262:web:7d23814e4b550695bb76d7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const database = getDatabase(app);
+
+    let currentCaptcha = "";
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.innerText = message;
+      toast.classList.add("show");
+      setTimeout(() => { toast.classList.remove("show"); }, 3000);
+    }
+
+    function openModal(title, msg, type, dateString = null) {
+      const overlay = document.getElementById("modalOverlay");
+      const iconContainer = document.getElementById("modalIconContainer");
+      const dateBadge = document.getElementById("modalDateBadge");
+
+      document.getElementById("modalTitle").innerText = title;
+      document.getElementById("modalMsg").innerText = msg;
+
+      if (type === 'success') {
+        iconContainer.innerHTML = `
+          <div class="phonepe-success-circle">
+            <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
+          </div>`;
+      } else {
+        iconContainer.innerHTML = `
+          <div class="phonepe-warning-circle">
+            <svg fill="none" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          </div>`;
+      }
+
+      if (dateString) {
+        dateBadge.innerText = "Date: " + dateString;
+        dateBadge.style.display = "inline-block";
+      } else {
+        dateBadge.style.display = "none";
+      }
+
+      overlay.classList.add("active");
+    }
+
+    window.closeModal = function() {
+      document.getElementById("modalOverlay").classList.remove("active");
+    };
+
+    function generateCaptcha() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let result = "";
+      for (let i = 0; i < 6; i++) {
+        result += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      currentCaptcha = result;
+      document.getElementById("captchaText").innerText = result;
+    }
+
+    window.generateCaptcha = generateCaptcha;
+    generateCaptcha();
+
+    function formatDDMMYYYY(dateObj) {
+      const day = String(dateObj.getDate()).padStart(2, '0');
+      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const year = dateObj.getFullYear();
+      const hours = String(dateObj.getHours()).padStart(2, '0');
+      const mins = String(dateObj.getMinutes()).padStart(2, '0');
+      return `${day}-${month}-${year} ${hours}:${mins}`;
+    }
+
+    document.getElementById("deleteForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      
+      const email = document.getElementById("email").value.trim().toLowerCase();
+      const captchaInput = document.getElementById("captchaInput").value.trim();
+      const submitBtn = document.getElementById("submitBtn");
+
+      if (!email || email.length < 5 || !email.includes("@")) {
+        showToast("Please enter a valid email address");
+        return;
+      }
+
+      if (captchaInput.toUpperCase() !== currentCaptcha) {
+        showToast("Invalid security code. Try again.");
+        generateCaptcha();
+        document.getElementById("captchaInput").value = "";
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.innerText = "Processing Request...";
+
+      try {
+        const currentTime = new Date().getTime();
+        const FORTY_EIGHT_HOURS_MS = 48 * 60 * 60 * 1000;
+
+        // 1. Check if user already submitted request in 'deletion_requests' (unless Admin deleted it)
+        const requestsRef = ref(database, 'deletion_requests');
+        const snapshot = await get(requestsRef);
+
+        let activeRequestInDatabase = false;
+        let lastRequestTimestamp = null;
+
+        if (snapshot.exists()) {
+          snapshot.forEach((childSnap) => {
+            const data = childSnap.val();
+            if (data.email && data.email.toLowerCase() === email) {
+              const requestTime = new Date(data.timestamp).getTime();
+              if (currentTime - requestTime < FORTY_EIGHT_HOURS_MS) {
+                activeRequestInDatabase = true;
+                lastRequestTimestamp = requestTime;
+              }
+            }
+          });
+        }
+
+        // Agar DB me already record active h toh Resubmit block karo
+        if (activeRequestInDatabase) {
+          const previousExpectedDate = new Date(lastRequestTimestamp);
+          const formattedPrevDate = formatDDMMYYYY(previousExpectedDate);
+
+          openModal(
+            "Request Already Submitted", 
+            "Your deletion request is currently registered. Check your email inbox.", 
+            "warning", 
+            formattedPrevDate
+          );
+          submitBtn.disabled = false;
+          submitBtn.innerText = "Submit Request";
+          return;
+        }
+
+        // 2. Add email to Firebase 'deletion_requests' node
+        submitBtn.innerText = "Saving Request...";
+        const now = new Date();
+        const formattedDate = formatDDMMYYYY(now);
+
+        await push(ref(database, 'deletion_requests'), {
+          email: email,
+          timestamp: now.toISOString(),
+          status: "Pending Deletion"
+        });
+
+        // 3. Send Confirmation Email via EmailJS
+        submitBtn.innerText = "Sending Mail...";
+        
+        const emailParams = {
+          to_email: email,
+          user_email: email,
+          USER_EMAIL: email,
+          email: email,
+          to_name: email.split('@')[0],
+          REQUEST_DATE: formattedDate,
+          request_date: formattedDate
+        };
+
+        try {
+          await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, emailParams);
+        } catch (mailErr) {
+          console.error("EmailJS Sending Error: ", mailErr);
+        }
+
+        openModal(
+          "Request Submitted", 
+          "Your account deletion request has been submitted successfully. A confirmation email has been sent.", 
+          "success", 
+          formattedDate
+        );
+        
+        document.getElementById("deleteForm").reset();
+        generateCaptcha();
+
+      } catch (err) {
+        showToast("Error: " + err.message);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerText = "Submit Request";
+      }
+    });
+
+    document.addEventListener('touchmove', function (e) {
+      if (e.scale !== 1) { e.preventDefault(); }
+    }, { passive: false });
+  </script>
+</body>
+</html>
