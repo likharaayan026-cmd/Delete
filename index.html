@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Aayan Industries - Account Deletion</title>
+  <title>Pulse Alpha - Account Deletion</title>
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -467,7 +467,7 @@
 
   <div class="container">
     <div class="header">
-      <div class="brand-title">Aayan Industries</div>
+      <div class="brand-title">Pulse Alpha</div>
       <h1 class="main-heading">Delete Your Account</h1>
       <p class="description">
         Enter your registered email address to submit a permanent account deletion request.
@@ -572,6 +572,7 @@
 
     let currentCaptcha = "";
 
+    // ---- Toast ----
     function showToast(message) {
       const toast = document.getElementById("toast");
       toast.innerText = message;
@@ -579,6 +580,7 @@
       setTimeout(() => { toast.classList.remove("show"); }, 3000);
     }
 
+    // ---- Modal ----
     function openModal(title, msg, type, dateString = null) {
       const overlay = document.getElementById("modalOverlay");
       const iconContainer = document.getElementById("modalIconContainer");
@@ -613,6 +615,7 @@
       document.getElementById("modalOverlay").classList.remove("active");
     };
 
+    // ---- Captcha ----
     function generateCaptcha() {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       let result = "";
@@ -626,15 +629,63 @@
     window.generateCaptcha = generateCaptcha;
     generateCaptcha();
 
-    function formatDDMMYYYY(dateObj) {
+    // ---- Format date to DD-MM-YYYY hh:mm AM/PM (12-hour) ----
+    function formatDate12Hour(dateObj) {
       const day = String(dateObj.getDate()).padStart(2, '0');
       const month = String(dateObj.getMonth() + 1).padStart(2, '0');
       const year = dateObj.getFullYear();
-      const hours = String(dateObj.getHours()).padStart(2, '0');
-      const mins = String(dateObj.getMinutes()).padStart(2, '0');
-      return `${day}-${month}-${year} ${hours}:${mins}`;
+
+      let hours = dateObj.getHours();
+      const minutes = String(dateObj.getMinutes()).padStart(2, '0');
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+
+      hours = hours % 12;
+      hours = hours ? hours : 12; // the hour '0' should be '12'
+      const hoursStr = String(hours).padStart(2, '0');
+
+      return `${day}-${month}-${year} ${hoursStr}:${minutes} ${ampm}`;
     }
 
+    // ---- Fetch server time from Firebase (real time, not device time) ----
+    async function getServerTime() {
+      try {
+        // Use Firebase server time by pushing a temporary node with timestamp
+        // and reading back the server timestamp
+        const serverTimeRef = ref(database, '.info/serverTimeOffset');
+        const snapshot = await get(serverTimeRef);
+        if (snapshot.exists()) {
+          const offset = snapshot.val();
+          return new Date(Date.now() + offset);
+        }
+        // Fallback: try reading a known node's timestamp or use current time
+        return new Date();
+      } catch (err) {
+        console.warn("Server time fetch failed, using local time:", err);
+        return new Date();
+      }
+    }
+
+    // ---- Core: Check existing request (fetch BEFORE submit) ----
+    async function checkExistingRequest(email) {
+      const requestsRef = ref(database, 'deletion_requests');
+      const snapshot = await get(requestsRef);
+
+      if (!snapshot.exists()) return { exists: false };
+
+      let found = null;
+      snapshot.forEach((childSnap) => {
+        const data = childSnap.val();
+        if (data.email && data.email.toLowerCase() === email.toLowerCase()) {
+          if (!found || new Date(data.timestamp) > new Date(found.timestamp)) {
+            found = data;
+          }
+        }
+      });
+
+      return found ? { exists: true, data: found } : { exists: false };
+    }
+
+    // ---- Form Submit ----
     document.getElementById("deleteForm").addEventListener("submit", async function(e) {
       e.preventDefault();
       
@@ -655,62 +706,43 @@
       }
 
       submitBtn.disabled = true;
-      submitBtn.innerText = "Processing Request...";
+      submitBtn.innerText = "Checking...";
 
       try {
-        const currentTime = new Date().getTime();
-        const FORTY_EIGHT_HOURS_MS = 48 * 60 * 60 * 1000;
+        // 1️⃣ FIRST: Fetch from Firebase — check if user already has an active request
+        const existing = await checkExistingRequest(email);
 
-        // 1. Check if user already submitted request in 'deletion_requests' (unless Admin deleted it)
-        const requestsRef = ref(database, 'deletion_requests');
-        const snapshot = await get(requestsRef);
-
-        let activeRequestInDatabase = false;
-        let lastRequestTimestamp = null;
-
-        if (snapshot.exists()) {
-          snapshot.forEach((childSnap) => {
-            const data = childSnap.val();
-            if (data.email && data.email.toLowerCase() === email) {
-              const requestTime = new Date(data.timestamp).getTime();
-              if (currentTime - requestTime < FORTY_EIGHT_HOURS_MS) {
-                activeRequestInDatabase = true;
-                lastRequestTimestamp = requestTime;
-              }
-            }
-          });
-        }
-
-        // Agar DB me already record active h toh Resubmit block karo
-        if (activeRequestInDatabase) {
-          const previousExpectedDate = new Date(lastRequestTimestamp);
-          const formattedPrevDate = formatDDMMYYYY(previousExpectedDate);
-
+        if (existing.exists) {
+          // Use the real timestamp stored in Firebase (ISO string) → 12-hour format
+          const storedDate = new Date(existing.data.timestamp);
+          const prevDate = formatDate12Hour(storedDate);
           openModal(
-            "Request Already Submitted", 
-            "Your deletion request is currently registered. Check your email inbox.", 
-            "warning", 
-            formattedPrevDate
+            "Request Already Submitted",
+            "Your account deletion request is already registered. Please check your email inbox for confirmation.",
+            "warning",
+            prevDate
           );
           submitBtn.disabled = false;
           submitBtn.innerText = "Submit Request";
           return;
         }
 
-        // 2. Add email to Firebase 'deletion_requests' node
+        // 2️⃣ Not found → proceed with new request
         submitBtn.innerText = "Saving Request...";
-        const now = new Date();
-        const formattedDate = formatDDMMYYYY(now);
+
+        // Get real server time for accurate timestamp
+        const serverNow = await getServerTime();
+        const formattedDate = formatDate12Hour(serverNow);
 
         await push(ref(database, 'deletion_requests'), {
           email: email,
-          timestamp: now.toISOString(),
+          timestamp: serverNow.toISOString(),
           status: "Pending Deletion"
         });
 
-        // 3. Send Confirmation Email via EmailJS
+        // 3️⃣ Send confirmation email
         submitBtn.innerText = "Sending Mail...";
-        
+
         const emailParams = {
           to_email: email,
           user_email: email,
@@ -727,10 +759,11 @@
           console.error("EmailJS Sending Error: ", mailErr);
         }
 
+        // 4️⃣ Success modal with real server date/time
         openModal(
-          "Request Submitted", 
-          "Your account deletion request has been submitted successfully. A confirmation email has been sent.", 
-          "success", 
+          "Request Submitted",
+          "Your account deletion request has been submitted successfully. A confirmation email has been sent to your inbox.",
+          "success",
           formattedDate
         );
         
@@ -738,13 +771,15 @@
         generateCaptcha();
 
       } catch (err) {
-        showToast("Error: " + err.message);
+        console.error("Submit Error:", err);
+        showToast("Error: " + (err.message || "Something went wrong. Please try again."));
       } finally {
         submitBtn.disabled = false;
         submitBtn.innerText = "Submit Request";
       }
     });
 
+    // Prevent pinch zoom / multi-touch
     document.addEventListener('touchmove', function (e) {
       if (e.scale !== 1) { e.preventDefault(); }
     }, { passive: false });
