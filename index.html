@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Pulse Alpha - Account Deletion</title>
+  <title>Wolf Journal - Account Deletion</title>
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -109,6 +109,11 @@
       line-height: 1.4;
     }
 
+    .description strong {
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
     .card {
       background: var(--card-bg);
       border-radius: var(--radius-xl);
@@ -160,28 +165,21 @@
       box-shadow: 0 0 0 4px var(--primary-glow);
     }
 
-    /* OR divider between email and mobile */
-    .or-divider {
+    .input-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 6px;
       display: flex;
       align-items: center;
-      text-align: center;
-      color: var(--text-muted);
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      margin: 10px 0 14px;
+      gap: 4px;
+      line-height: 1.4;
     }
 
-    .or-divider::before,
-    .or-divider::after {
-      content: '';
-      flex: 1;
-      border-bottom: 1.5px solid var(--border-color);
-    }
-
-    .or-divider span {
-      padding: 0 12px;
+    .input-hint svg {
+      width: 12px;
+      height: 12px;
+      stroke: var(--text-muted);
+      flex-shrink: 0;
     }
 
     .captcha-container {
@@ -479,6 +477,8 @@
       transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
       z-index: 3000;
       opacity: 0;
+      max-width: 90%;
+      text-align: center;
     }
 
     .toast.show {
@@ -491,10 +491,10 @@
 
   <div class="container">
     <div class="header">
-      <div class="brand-title">Pulse Alpha</div>
+      <div class="brand-title">Wolf Journal</div>
       <h1 class="main-heading">Delete Your Account</h1>
       <p class="description">
-        Enter your registered email address <strong>or</strong> mobile number to submit a permanent account deletion request.
+        Enter your registered <strong>email address or mobile number</strong> to submit a permanent account deletion request.
       </p>
     </div>
 
@@ -502,20 +502,14 @@
       <form id="deleteForm" novalidate>
         <div class="form-group">
           <label class="label">
-            <svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-            Email Address
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207"/></svg>
+            Email or Mobile Number
           </label>
-          <input type="email" id="email" class="input-field" placeholder="Enter Your Email (optional)" />
-        </div>
-
-        <div class="or-divider"><span>OR</span></div>
-
-        <div class="form-group">
-          <label class="label">
-            <svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
-            Mobile Number
-          </label>
-          <input type="tel" id="mobile" class="input-field" placeholder="+91  Enter 10-digit mobile number (optional)" maxlength="14" inputmode="numeric" />
+          <input type="text" id="identifier" class="input-field" placeholder="Enter email or 10-digit mobile number" autocomplete="off" required />
+          <div class="input-hint">
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            You can enter either your email address or your mobile number.
+          </div>
         </div>
 
         <div class="captcha-container">
@@ -583,14 +577,14 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { getDatabase, ref, push, get } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
-    // EmailJS Setup
+    // ================= EmailJS Setup =================
     const EMAILJS_SERVICE_ID = "service_6qchr24";
     const EMAILJS_TEMPLATE_ID = "template_lz88etn";
     const EMAILJS_PUBLIC_KEY = "ykmpypLxQPOxsGgoD";
 
     emailjs.init(EMAILJS_PUBLIC_KEY);
 
-    // Firebase Config
+    // ================= Firebase Config =================
     const firebaseConfig = {
       apiKey: "AIzaSyBt3iYcR4SijEJqtrBlH8mNr292vakgJFQ",
       authDomain: "figo-movies.firebaseapp.com",
@@ -606,15 +600,15 @@
 
     let currentCaptcha = "";
 
-    // ---- Toast ----
+    // ================= Toast =================
     function showToast(message) {
       const toast = document.getElementById("toast");
       toast.innerText = message;
       toast.classList.add("show");
-      setTimeout(() => { toast.classList.remove("show"); }, 3000);
+      setTimeout(() => { toast.classList.remove("show"); }, 3200);
     }
 
-    // ---- Modal ----
+    // ================= Modal =================
     function openModal(title, msg, type, dateString = null) {
       const overlay = document.getElementById("modalOverlay");
       const iconContainer = document.getElementById("modalIconContainer");
@@ -649,7 +643,7 @@
       document.getElementById("modalOverlay").classList.remove("active");
     };
 
-    // ---- Captcha ----
+    // ================= Captcha =================
     function generateCaptcha() {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       let result = "";
@@ -663,7 +657,7 @@
     window.generateCaptcha = generateCaptcha;
     generateCaptcha();
 
-    // ---- Format date to DD-MM-YYYY hh:mm AM/PM (12-hour) ----
+    // ================= Date formatter (12-hour) =================
     function formatDate12Hour(dateObj) {
       const day = String(dateObj.getDate()).padStart(2, '0');
       const month = String(dateObj.getMonth() + 1).padStart(2, '0');
@@ -680,7 +674,7 @@
       return `${day}-${month}-${year} ${hoursStr}:${minutes} ${ampm}`;
     }
 
-    // ---- Fetch real server time from Firebase ----
+    // ================= Server time from Firebase =================
     async function getServerTime() {
       try {
         const serverTimeRef = ref(database, '.info/serverTimeOffset');
@@ -696,7 +690,46 @@
       }
     }
 
-    // ---- Core: Check existing request (by email OR mobile) ----
+    // ================= Identify input type =================
+    function parseIdentifier(raw) {
+      const value = raw.trim();
+      if (!value) return { type: null, valid: false, email: "", mobile: "" };
+
+      // Check if it looks like an email (contains @)
+      if (value.includes("@")) {
+        const email = value.toLowerCase();
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+        if (emailRegex.test(email)) {
+          return { type: "email", valid: true, email, mobile: "" };
+        }
+        return { type: "email", valid: false, email, mobile: "" };
+      }
+
+      // Otherwise treat as mobile: strip non-digits, optional leading +91/91/0
+      let digits = value.replace(/\D/g, "");
+
+      // Remove leading 91 or 0 if user typed country code
+      if (digits.length === 12 && digits.startsWith("91")) {
+        digits = digits.slice(2);
+      } else if (digits.length === 11 && digits.startsWith("0")) {
+        digits = digits.slice(1);
+      }
+
+      if (digits.length === 10) {
+        return { type: "mobile", valid: true, email: "", mobile: digits };
+      }
+
+      return { type: "mobile", valid: false, email: "", mobile: digits };
+    }
+
+    // Live hint for the user (green check / red hint feel via toast-free UX)
+    const identifierInput = document.getElementById("identifier");
+    identifierInput.addEventListener("input", function () {
+      // Allow @ for emails, digits/+/-/space for mobiles; strip anything weird
+      this.value = this.value.replace(/[^\w@.+\-\s]/g, "");
+    });
+
+    // ================= Check existing request (email OR mobile) =================
     async function checkExistingRequest(email, mobileDigits) {
       const requestsRef = ref(database, 'deletion_requests');
       const snapshot = await get(requestsRef);
@@ -713,7 +746,7 @@
         const mobileMatch =
           mobileDigits &&
           data.mobile &&
-          data.mobile.replace(/\D/g, '').endsWith(mobileDigits);
+          data.mobile.replace(/\D/g, '').slice(-10) === mobileDigits;
 
         if (emailMatch || mobileMatch) {
           if (!found || new Date(data.timestamp) > new Date(found.timestamp)) {
@@ -725,75 +758,27 @@
       return found ? { exists: true, data: found } : { exists: false };
     }
 
-    // ---- Mobile number: single field, +91 auto prefix, 10 digits only ----
-    const mobileInput = document.getElementById("mobile");
-
-    mobileInput.addEventListener("focus", function () {
-      if (this.value === "" || this.value === "+91 ") {
-        this.value = "+91 ";
-        setTimeout(() => {
-          this.setSelectionRange(this.value.length, this.value.length);
-        }, 0);
-      }
-    });
-
-    mobileInput.addEventListener("input", function () {
-      let raw = this.value;
-
-      if (!raw.startsWith("+91 ")) {
-        raw = raw.replace(/^\+?91\s?/, "");
-        this.value = "+91 " + raw;
-      }
-
-      let digits = this.value.replace(/^\+91\s?/, "").replace(/\D/g, "");
-      digits = digits.slice(0, 10);
-      this.value = "+91 " + digits;
-
-      if (this.selectionStart >= this.value.length - 1) {
-        this.setSelectionRange(this.value.length, this.value.length);
-      }
-    });
-
-    mobileInput.addEventListener("blur", function () {
-      if (this.value === "+91 " || this.value === "+91") {
-        this.value = "";
-      }
-    });
-
-    // ---- Form Submit ----
+    // ================= Form Submit =================
     document.getElementById("deleteForm").addEventListener("submit", async function(e) {
       e.preventDefault();
-      
-      const email = document.getElementById("email").value.trim().toLowerCase();
-      const rawMobile = document.getElementById("mobile").value.trim();
+
+      const rawIdentifier = identifierInput.value;
       const captchaInput = document.getElementById("captchaInput").value.trim();
       const submitBtn = document.getElementById("submitBtn");
 
-      // Extract 10-digit mobile number from the +91 formatted value
-      const mobileDigits = rawMobile.replace(/^\+91\s?/, "").replace(/\D/g, "");
+      const parsed = parseIdentifier(rawIdentifier);
 
-      const hasValidEmail = email && email.length >= 5 && email.includes("@") && email.includes(".");
-      const hasValidMobile = mobileDigits && mobileDigits.length === 10;
-
-      // ⭐ REQUIREMENT: At least ONE of email or mobile must be provided
-      if (!hasValidEmail && !hasValidMobile) {
-        showToast("Please enter either a valid email address or a 10-digit mobile number");
+      // Validate identifier
+      if (!parsed.valid) {
+        if (parsed.type === "email") {
+          showToast("Please enter a valid email address");
+        } else if (parsed.type === "mobile") {
+          showToast("Please enter a valid 10-digit mobile number");
+        } else {
+          showToast("Please enter your email address or mobile number");
+        }
         return;
       }
-
-      // If email is typed but invalid, warn
-      if (email && !hasValidEmail) {
-        showToast("Please enter a valid email address");
-        return;
-      }
-
-      // If mobile is typed but invalid, warn
-      if (mobileDigits && !hasValidMobile) {
-        showToast("Please enter a valid 10-digit mobile number");
-        return;
-      }
-
-      const fullMobile = hasValidMobile ? "+91" + mobileDigits : "";
 
       // Captcha validation
       if (captchaInput.toUpperCase() !== currentCaptcha) {
@@ -808,10 +793,7 @@
 
       try {
         // 1️⃣ FIRST: Fetch from Firebase — check if user already has an active request
-        const existing = await checkExistingRequest(
-          hasValidEmail ? email : "",
-          hasValidMobile ? mobileDigits : ""
-        );
+        const existing = await checkExistingRequest(parsed.email, parsed.mobile);
 
         if (existing.exists) {
           const storedDate = new Date(existing.data.timestamp);
@@ -833,32 +815,28 @@
         const serverNow = await getServerTime();
         const formattedDate = formatDate12Hour(serverNow);
 
-        // Save only what was provided (email and/or mobile)
         const requestData = {
           timestamp: serverNow.toISOString(),
           status: "Pending Deletion"
         };
-        if (hasValidEmail) requestData.email = email;
-        if (hasValidMobile) requestData.mobile = fullMobile;
+        if (parsed.type === "email") {
+          requestData.email = parsed.email;
+        } else {
+          requestData.mobile = "+91" + parsed.mobile;
+        }
 
         await push(ref(database, 'deletion_requests'), requestData);
 
-        // 3️⃣ Send confirmation email if email was provided
+        // 3️⃣ Send confirmation email ONLY if user entered an email
         let mailSent = false;
-        if (hasValidEmail) {
+        if (parsed.type === "email") {
           submitBtn.innerText = "Sending Mail...";
           const emailParams = {
-            to_email: email,
-            user_email: email,
-            USER_EMAIL: email,
-            email: email,
-            to_name: email.split('@')[0],
-            mobile: fullMobile,
-            MOBILE: fullMobile,
-            mobile_number: fullMobile,
-            MOBILE_NUMBER: fullMobile,
-            phone: fullMobile,
-            PHONE: fullMobile,
+            to_email: parsed.email,
+            user_email: parsed.email,
+            USER_EMAIL: parsed.email,
+            email: parsed.email,
+            to_name: parsed.email.split('@')[0],
             REQUEST_DATE: formattedDate,
             request_date: formattedDate
           };
@@ -873,10 +851,10 @@
         // 4️⃣ Success modal
         const successMsg = mailSent
           ? "Your account deletion request has been submitted successfully. A confirmation email has been sent to your inbox."
-          : "Your account deletion request has been submitted successfully.";
+          : "Your account deletion request has been submitted successfully. You will be notified on your mobile number.";
 
         openModal("Request Submitted", successMsg, "success", formattedDate);
-        
+
         document.getElementById("deleteForm").reset();
         generateCaptcha();
 
