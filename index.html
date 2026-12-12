@@ -160,6 +160,30 @@
       box-shadow: 0 0 0 4px var(--primary-glow);
     }
 
+    /* OR divider between email and mobile */
+    .or-divider {
+      display: flex;
+      align-items: center;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin: 10px 0 14px;
+    }
+
+    .or-divider::before,
+    .or-divider::after {
+      content: '';
+      flex: 1;
+      border-bottom: 1.5px solid var(--border-color);
+    }
+
+    .or-divider span {
+      padding: 0 12px;
+    }
+
     .captcha-container {
       background: var(--input-bg);
       border: 1.5px solid var(--border-color);
@@ -470,7 +494,7 @@
       <div class="brand-title">Pulse Alpha</div>
       <h1 class="main-heading">Delete Your Account</h1>
       <p class="description">
-        Enter your registered email address to submit a permanent account deletion request.
+        Enter your registered email address <strong>or</strong> mobile number to submit a permanent account deletion request.
       </p>
     </div>
 
@@ -481,7 +505,17 @@
             <svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
             Email Address
           </label>
-          <input type="email" id="email" class="input-field" placeholder="Enter Your Email" required />
+          <input type="email" id="email" class="input-field" placeholder="Enter Your Email (optional)" />
+        </div>
+
+        <div class="or-divider"><span>OR</span></div>
+
+        <div class="form-group">
+          <label class="label">
+            <svg fill="none" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+            Mobile Number
+          </label>
+          <input type="tel" id="mobile" class="input-field" placeholder="+91  Enter 10-digit mobile number (optional)" maxlength="14" inputmode="numeric" />
         </div>
 
         <div class="captcha-container">
@@ -640,24 +674,21 @@
       const ampm = hours >= 12 ? 'PM' : 'AM';
 
       hours = hours % 12;
-      hours = hours ? hours : 12; // the hour '0' should be '12'
+      hours = hours ? hours : 12;
       const hoursStr = String(hours).padStart(2, '0');
 
       return `${day}-${month}-${year} ${hoursStr}:${minutes} ${ampm}`;
     }
 
-    // ---- Fetch server time from Firebase (real time, not device time) ----
+    // ---- Fetch real server time from Firebase ----
     async function getServerTime() {
       try {
-        // Use Firebase server time by pushing a temporary node with timestamp
-        // and reading back the server timestamp
         const serverTimeRef = ref(database, '.info/serverTimeOffset');
         const snapshot = await get(serverTimeRef);
         if (snapshot.exists()) {
           const offset = snapshot.val();
           return new Date(Date.now() + offset);
         }
-        // Fallback: try reading a known node's timestamp or use current time
         return new Date();
       } catch (err) {
         console.warn("Server time fetch failed, using local time:", err);
@@ -665,8 +696,8 @@
       }
     }
 
-    // ---- Core: Check existing request (fetch BEFORE submit) ----
-    async function checkExistingRequest(email) {
+    // ---- Core: Check existing request (by email OR mobile) ----
+    async function checkExistingRequest(email, mobileDigits) {
       const requestsRef = ref(database, 'deletion_requests');
       const snapshot = await get(requestsRef);
 
@@ -675,7 +706,16 @@
       let found = null;
       snapshot.forEach((childSnap) => {
         const data = childSnap.val();
-        if (data.email && data.email.toLowerCase() === email.toLowerCase()) {
+
+        const emailMatch =
+          email && data.email && data.email.toLowerCase() === email.toLowerCase();
+
+        const mobileMatch =
+          mobileDigits &&
+          data.mobile &&
+          data.mobile.replace(/\D/g, '').endsWith(mobileDigits);
+
+        if (emailMatch || mobileMatch) {
           if (!found || new Date(data.timestamp) > new Date(found.timestamp)) {
             found = data;
           }
@@ -685,19 +725,77 @@
       return found ? { exists: true, data: found } : { exists: false };
     }
 
+    // ---- Mobile number: single field, +91 auto prefix, 10 digits only ----
+    const mobileInput = document.getElementById("mobile");
+
+    mobileInput.addEventListener("focus", function () {
+      if (this.value === "" || this.value === "+91 ") {
+        this.value = "+91 ";
+        setTimeout(() => {
+          this.setSelectionRange(this.value.length, this.value.length);
+        }, 0);
+      }
+    });
+
+    mobileInput.addEventListener("input", function () {
+      let raw = this.value;
+
+      if (!raw.startsWith("+91 ")) {
+        raw = raw.replace(/^\+?91\s?/, "");
+        this.value = "+91 " + raw;
+      }
+
+      let digits = this.value.replace(/^\+91\s?/, "").replace(/\D/g, "");
+      digits = digits.slice(0, 10);
+      this.value = "+91 " + digits;
+
+      if (this.selectionStart >= this.value.length - 1) {
+        this.setSelectionRange(this.value.length, this.value.length);
+      }
+    });
+
+    mobileInput.addEventListener("blur", function () {
+      if (this.value === "+91 " || this.value === "+91") {
+        this.value = "";
+      }
+    });
+
     // ---- Form Submit ----
     document.getElementById("deleteForm").addEventListener("submit", async function(e) {
       e.preventDefault();
       
       const email = document.getElementById("email").value.trim().toLowerCase();
+      const rawMobile = document.getElementById("mobile").value.trim();
       const captchaInput = document.getElementById("captchaInput").value.trim();
       const submitBtn = document.getElementById("submitBtn");
 
-      if (!email || email.length < 5 || !email.includes("@")) {
+      // Extract 10-digit mobile number from the +91 formatted value
+      const mobileDigits = rawMobile.replace(/^\+91\s?/, "").replace(/\D/g, "");
+
+      const hasValidEmail = email && email.length >= 5 && email.includes("@") && email.includes(".");
+      const hasValidMobile = mobileDigits && mobileDigits.length === 10;
+
+      // ⭐ REQUIREMENT: At least ONE of email or mobile must be provided
+      if (!hasValidEmail && !hasValidMobile) {
+        showToast("Please enter either a valid email address or a 10-digit mobile number");
+        return;
+      }
+
+      // If email is typed but invalid, warn
+      if (email && !hasValidEmail) {
         showToast("Please enter a valid email address");
         return;
       }
 
+      // If mobile is typed but invalid, warn
+      if (mobileDigits && !hasValidMobile) {
+        showToast("Please enter a valid 10-digit mobile number");
+        return;
+      }
+
+      const fullMobile = hasValidMobile ? "+91" + mobileDigits : "";
+
+      // Captcha validation
       if (captchaInput.toUpperCase() !== currentCaptcha) {
         showToast("Invalid security code. Try again.");
         generateCaptcha();
@@ -710,10 +808,12 @@
 
       try {
         // 1️⃣ FIRST: Fetch from Firebase — check if user already has an active request
-        const existing = await checkExistingRequest(email);
+        const existing = await checkExistingRequest(
+          hasValidEmail ? email : "",
+          hasValidMobile ? mobileDigits : ""
+        );
 
         if (existing.exists) {
-          // Use the real timestamp stored in Firebase (ISO string) → 12-hour format
           const storedDate = new Date(existing.data.timestamp);
           const prevDate = formatDate12Hour(storedDate);
           openModal(
@@ -730,42 +830,52 @@
         // 2️⃣ Not found → proceed with new request
         submitBtn.innerText = "Saving Request...";
 
-        // Get real server time for accurate timestamp
         const serverNow = await getServerTime();
         const formattedDate = formatDate12Hour(serverNow);
 
-        await push(ref(database, 'deletion_requests'), {
-          email: email,
+        // Save only what was provided (email and/or mobile)
+        const requestData = {
           timestamp: serverNow.toISOString(),
           status: "Pending Deletion"
-        });
-
-        // 3️⃣ Send confirmation email
-        submitBtn.innerText = "Sending Mail...";
-
-        const emailParams = {
-          to_email: email,
-          user_email: email,
-          USER_EMAIL: email,
-          email: email,
-          to_name: email.split('@')[0],
-          REQUEST_DATE: formattedDate,
-          request_date: formattedDate
         };
+        if (hasValidEmail) requestData.email = email;
+        if (hasValidMobile) requestData.mobile = fullMobile;
 
-        try {
-          await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, emailParams);
-        } catch (mailErr) {
-          console.error("EmailJS Sending Error: ", mailErr);
+        await push(ref(database, 'deletion_requests'), requestData);
+
+        // 3️⃣ Send confirmation email if email was provided
+        let mailSent = false;
+        if (hasValidEmail) {
+          submitBtn.innerText = "Sending Mail...";
+          const emailParams = {
+            to_email: email,
+            user_email: email,
+            USER_EMAIL: email,
+            email: email,
+            to_name: email.split('@')[0],
+            mobile: fullMobile,
+            MOBILE: fullMobile,
+            mobile_number: fullMobile,
+            MOBILE_NUMBER: fullMobile,
+            phone: fullMobile,
+            PHONE: fullMobile,
+            REQUEST_DATE: formattedDate,
+            request_date: formattedDate
+          };
+          try {
+            await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, emailParams);
+            mailSent = true;
+          } catch (mailErr) {
+            console.error("EmailJS Sending Error: ", mailErr);
+          }
         }
 
-        // 4️⃣ Success modal with real server date/time
-        openModal(
-          "Request Submitted",
-          "Your account deletion request has been submitted successfully. A confirmation email has been sent to your inbox.",
-          "success",
-          formattedDate
-        );
+        // 4️⃣ Success modal
+        const successMsg = mailSent
+          ? "Your account deletion request has been submitted successfully. A confirmation email has been sent to your inbox."
+          : "Your account deletion request has been submitted successfully.";
+
+        openModal("Request Submitted", successMsg, "success", formattedDate);
         
         document.getElementById("deleteForm").reset();
         generateCaptcha();
